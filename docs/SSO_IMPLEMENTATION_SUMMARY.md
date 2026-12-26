@@ -35,10 +35,9 @@ Comprehensive Single Sign-On (SSO) authentication has been successfully integrat
 
 #### Dependencies Added
 
-- `oauth2` = "4" - OAuth2 client library
-- `openidconnect` = "3" - OpenID Connect support
-- `jsonwebtoken` = "9" - JWT token handling
-- `reqwest` = "0.11" - HTTP client for provider APIs
+- `oauth2` = "5" - OAuth2 client library
+- `jsonwebtoken` = "11" - JWT token handling
+- `reqwest` = "0.12" - HTTP client for provider APIs
 - `actix-session` = "0.9" - Session management
 - `url` = "2" - URL parsing and manipulation
 

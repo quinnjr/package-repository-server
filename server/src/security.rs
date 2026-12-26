@@ -1243,7 +1243,13 @@ fn scan_zip_archive(data: &[u8], pkg_type: &str) -> SecurityCheckResult {
 
             for i in 0..archive.len() {
                 if let Ok(file) = archive.by_index(i) {
-                    let name = file.name();
+                    let name = match file.name() {
+                        Ok(n) => n,
+                        Err(e) => {
+                            result.error(format!("Zip entry has an unreadable name: {}", e));
+                            continue;
+                        }
+                    };
 
                     // Path traversal check
                     if name.contains("..") {

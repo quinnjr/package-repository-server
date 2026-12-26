@@ -567,9 +567,11 @@ pub async fn push_package(
 
     for i in 0..archive.len() {
         if let Ok(file) = archive.by_index(i) {
-            if file.name().ends_with(".nuspec") {
-                nuspec_filename = Some(file.name().to_string());
-                break;
+            if let Ok(name) = file.name() {
+                if name.ends_with(".nuspec") {
+                    nuspec_filename = Some(name.into_owned());
+                    break;
+                }
             }
         }
     }

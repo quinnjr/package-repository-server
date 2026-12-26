@@ -7,15 +7,18 @@ use crate::sso_session::{JwtManager, SessionClaims, UserProfile};
 use crate::sso_state::{OAuthStateData, StatelessStateManager};
 use actix_web::{web, HttpRequest, HttpResponse, Result};
 use oauth2::basic::BasicClient;
-use oauth2::reqwest::async_http_client;
 use oauth2::{
-    AuthorizationCode, ClientId, ClientSecret, CsrfToken, PkceCodeChallenge, PkceCodeVerifier,
-    RedirectUrl, Scope, TokenResponse,
+    AuthorizationCode, ClientId, ClientSecret, CsrfToken, EndpointNotSet, EndpointSet,
+    PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope, TokenResponse,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Arc;
 use tracing::{debug, error, info, warn};
+
+/// OAuth2 client with its authorization and token endpoints set
+type OAuthClient =
+    BasicClient<EndpointSet, EndpointNotSet, EndpointNotSet, EndpointNotSet, EndpointSet>;
 
 /// Application state with SSO configuration
 pub struct SsoState {
@@ -225,10 +228,24 @@ pub async fn handle_callback(
     let code = AuthorizationCode::new(query.code.clone());
     let pkce_verifier = PkceCodeVerifier::new(state_data.pkce_verifier);
 
+    // Following redirects here would open the server up to SSRF
+    let http_client = match oauth2::reqwest::Client::builder()
+        .redirect(oauth2::reqwest::redirect::Policy::none())
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            error!("Failed to build HTTP client: {}", e);
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to build HTTP client",
+            })));
+        }
+    };
+
     let token_result = client
         .exchange_code(code)
         .set_pkce_verifier(pkce_verifier)
-        .request_async(async_http_client)
+        .request_async(&http_client)
         .await;
 
     let token = match token_result {
@@ -380,13 +397,16 @@ pub async fn logout(_req: HttpRequest) -> Result<HttpResponse> {
 }
 
 /// Build OAuth2 client from provider configuration
-fn build_oauth_client(provider: &SsoProviderConfig) -> anyhow::Result<BasicClient> {
+fn build_oauth_client(provider: &SsoProviderConfig) -> anyhow::Result<OAuthClient> {
     let client_id = ClientId::new(provider.client_id.clone());
     let client_secret = ClientSecret::new(provider.client_secret.clone());
     let auth_url = oauth2::AuthUrl::new(provider.get_auth_url())?;
     let token_url = oauth2::TokenUrl::new(provider.get_token_url())?;
 
-    let client = BasicClient::new(client_id, Some(client_secret), auth_url, Some(token_url))
+    let client = BasicClient::new(client_id)
+        .set_client_secret(client_secret)
+        .set_auth_uri(auth_url)
+        .set_token_uri(token_url)
         .set_redirect_uri(RedirectUrl::new(provider.redirect_uri.clone())?);
 
     Ok(client)
