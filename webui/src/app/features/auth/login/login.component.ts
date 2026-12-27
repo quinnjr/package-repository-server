@@ -4,7 +4,7 @@
  * Displays SSO provider options for user authentication
  */
 
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService, SsoProvider } from '../../../core/services/auth.service';
@@ -18,6 +18,7 @@ import {
 import { faKey, faShieldAlt, faLock } from '@fortawesome/free-solid-svg-icons';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FontAwesomeModule],

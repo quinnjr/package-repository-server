@@ -1,9 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faTrash, faDownload, faCube } from '@fortawesome/free-solid-svg-icons';
 import { Package } from '../../../core/services/api.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-package-card',
   standalone: true,
   imports: [FontAwesomeModule],

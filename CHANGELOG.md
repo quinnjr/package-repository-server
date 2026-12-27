@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Updated server and web UI dependencies with published security advisories
+- Moved the web UI to Angular 22
 - Uploads containing a zip entry with an unreadable name are now rejected
 
 ### Fixed
