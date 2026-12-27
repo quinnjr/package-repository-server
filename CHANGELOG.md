@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated server and web UI dependencies with published security advisories
 - Uploads containing a zip entry with an unreadable name are now rejected
 
+### Fixed
+- Web UI did not build: the navbar's API key field called methods the auth service did not have
+- Standalone Docker image did not build against the current `createrepo_c` package
+
 ### Removed
 - Unused `openidconnect` dependency
 

@@ -50,6 +50,7 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly USER_KEY = 'user_info';
   private readonly EXPIRES_KEY = 'token_expires';
+  private readonly API_KEY = 'api_key';
 
   // Reactive state using signals (Angular 21 feature)
   isAuthenticated = signal(false);
@@ -65,6 +66,9 @@ export class AuthService {
 
   constructor() {
     this.loadAuthStateFromStorage();
+    if (this.getApiKey()) {
+      this.isAuthenticated.set(true);
+    }
   }
 
   /**
@@ -176,6 +180,32 @@ export class AuthService {
   }
 
   /**
+   * Authenticate with an API key instead of an SSO session.
+   *
+   * The key is kept for the browser tab only, since unlike a session token it
+   * does not expire. The server checks it on each request that needs it.
+   */
+  setApiKey(apiKey: string): void {
+    sessionStorage.setItem(this.API_KEY, apiKey);
+    this.isAuthenticated.set(true);
+  }
+
+  /**
+   * Get the API key entered in this tab, if any
+   */
+  getApiKey(): string | null {
+    return sessionStorage.getItem(this.API_KEY);
+  }
+
+  /**
+   * Forget the API key; an SSO session, if there is one, stays signed in
+   */
+  clearApiKey(): void {
+    sessionStorage.removeItem(this.API_KEY);
+    this.isAuthenticated.set(this.getToken() !== null);
+  }
+
+  /**
    * Get current JWT token
    */
   getToken(): string | null {
@@ -190,7 +220,7 @@ export class AuthService {
    * Check if user is authenticated
    */
   isLoggedIn(): boolean {
-    return this.isAuthenticated() && !this.isTokenExpired();
+    return this.isAuthenticated() && (!this.isTokenExpired() || this.getApiKey() !== null);
   }
 
   /**
@@ -281,7 +311,8 @@ export class AuthService {
     localStorage.removeItem(this.USER_KEY);
     localStorage.removeItem(this.EXPIRES_KEY);
 
-    this.isAuthenticated.set(false);
+    // An API key outlives the SSO session
+    this.isAuthenticated.set(this.getApiKey() !== null);
     this.currentUser.set(null);
     this.authState$.next({
       isAuthenticated: false,

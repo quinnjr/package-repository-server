@@ -48,8 +48,9 @@ LABEL maintainer="Package Repository Server"
 LABEL description="Multi-format package repository server (deb, rpm, arch, alpine)"
 
 # Install all required tools for package management
-# Note: createrepo_c is only packaged in Alpine's edge/testing repository,
-# so it is installed in a second step from that repository explicitly.
+# Note: createrepo_c is only packaged in Alpine's edge/testing repository, and
+# it is built there against edge's libxml2 (libxml2.so.16), which no stable
+# release ships. Both come from tagged edge repositories, so nothing else does.
 RUN apk add --no-cache \
     bash \
     curl \
@@ -68,9 +69,12 @@ RUN apk add --no-cache \
     findutils \
     openssl \
     ca-certificates \
+    && echo "@edge https://dl-cdn.alpinelinux.org/alpine/edge/main" >> /etc/apk/repositories \
+    && echo "@testing https://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories \
     && apk add --no-cache \
-    --repository=https://dl-cdn.alpinelinux.org/alpine/edge/testing \
-    createrepo_c
+    libxml2@edge \
+    createrepo_c@testing \
+    && createrepo_c --version
 
 # Create directory structure for repositories
 RUN mkdir -p \

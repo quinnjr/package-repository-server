@@ -104,6 +104,10 @@ export class NavbarComponent {
   }
 
   logout() {
-    this.authService.clearApiKey();
+    if (this.authService.getApiKey()) {
+      this.authService.clearApiKey();
+    } else {
+      this.authService.logout();
+    }
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Authentication HTTP Interceptor
  *
- * Automatically adds JWT token to outgoing HTTP requests
+ * Automatically adds the JWT token or API key to outgoing HTTP requests
  */
 
 import { HttpInterceptorFn } from '@angular/common/http';
@@ -23,6 +23,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       headers: req.headers.set('Authorization', `Bearer ${token}`),
     });
     return next(cloned);
+  }
+
+  // Otherwise use the API key entered in the navbar
+  const apiKey = authService.getApiKey();
+  if (apiKey) {
+    return next(req.clone({ headers: req.headers.set('X-API-Key', apiKey) }));
   }
 
   return next(req);
